@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Casa - Sistema de Gestão Financeira</title>
+    <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@300;400;500;600;700&display=swap"
+        rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.1/jspdf.plugin.autotable.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="styles3.css">
+    <link rel="icon" type="image/png" href="icone.png">
+</head>
+
+<body>
+    <nav class="main-nav">
+        <div class="nav-links">
+            <a href="index.html" class="nav-link gabriel">GABRIEL</a>
+            <a href="index1.html" class="nav-link igor">IGOR</a>
+            <a href="index2.html" class="nav-link leticia">LETICIA</a>
+            <a href="index3.html" class="nav-link casa active">CASA</a>
+        </div>
+    </nav>
+    <div id="loading-overlay">
+        <div class="loading-content">
+            <div class="loading-title">CASA</div>
+            <div class="loading-track">
+                <div class="loading-fill" id="loading-fill"></div>
+            </div>
+            <div class="sparkles">
+                <span class="spark"></span>
+                <span class="spark"></span>
+                <span class="spark"></span>
+                <span class="spark"></span>
+                <span class="spark"></span>
+                <span class="spark"></span>
+            </div>
+            <div class="loading-progress"><span id="loading-percent">0%</span></div>
+        </div>
+    </div>
+    <canvas id="particles-canvas"></canvas>
+
+    <div class="container">
+        <header class="header">
+            <div class="header-content">
+                <div class="header-title-area">
+                    <h1><span class="scissors">🏠</span> CASA</h1>
+                    <p>Dashboard de Gestão Financeira - Casa (Despesas)</p>
+                </div>
+                <div class="stats-grid">
+                    <div class="stat-card expense" data-tooltip="Total de todas as saídas">
+                        <img class="stat-icon-img" src="despesa.png" alt="Despesas">
+                        <div class="stat-label">Despesas</div>
+                        <div class="stat-value expense" id="total-expenses">R$ 0,00</div>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <div class="actions-bar">
+            <button class="btn btn-pink" onclick="exportPDF()" data-tooltip="Gerar relatório em PDF">
+                <span class="btn-icon">📄</span> Exportar PDF
+            </button>
+            <button class="btn btn-danger" onclick="clearAllData()" data-tooltip="Apagar todos os dados">
+                <span class="btn-icon">🗑️</span> Limpar Dados
+            </button>
+        </div>
+
+        <section class="glass-card">
+            <div class="card-header">
+                <h2 class="card-title">
+                    <span class="card-title-icon">📊</span> CATEGORIAS E SERVIÇOS
+                </h2>
+                <button class="btn-help" onclick="showHelp('categorias')"><span class="help-icon">❓</span></button>
+                <button class="btn-minimize" onclick="toggleMinimize(this)">
+                    <span class="minimize-icon">−</span>
+                </button>
+            </div>
+            <div id="categories-container">
+                <div class="empty-state">
+                    <div class="empty-state-icon">📋</div>
+                    <p>Nenhuma categoria cadastrada.</p>
+                </div>
+            </div>
+            <div class="form-row" style="margin-top: 24px; gap: 12px;">
+                <button class="btn btn-pink" onclick="openModal()" style="width: 100%;">
+                    <span class="btn-icon">➖</span> Despesa
+                </button>
+            </div>
+        </section>
+
+        <section class="glass-card">
+            <div class="card-header">
+                <h2 class="card-title">
+                    <span class="card-title-icon">📅</span> SELECIONE O ANO E O MÊS
+                </h2>
+                <button class="btn-help" onclick="showHelp('selecao_mes')"><span class="help-icon">❓</span></button>
+                <button class="btn-minimize" onclick="toggleMinimize(this)">
+                    <span class="minimize-icon">−</span>
+                </button>
+            </div>
+            <div class="period-selector" id="year-selector" style="margin-bottom: 10px;">
+                <!-- Anos via JS -->
+            </div>
+            <div class="period-selector month-grid" id="month-selector">
+                <!-- Gerado via JS -->
+            </div>
+        </section>
+
+        <!-- Seção Casa: apenas despesas -->
+
+        <section class="glass-card">
+            <div class="card-header">
+                <h2 class="card-title">
+                    <span class="card-title-icon"><img src="despesa.png" alt="Despesas"></span> PLANILHA DESPESAS
+                </h2>
+                <button class="btn-help" onclick="showHelp('planilha_despesas')"><span class="help-icon">❓</span></button>
+                <button class="btn-minimize" onclick="toggleMinimize(this)">
+                    <span class="minimize-icon">−</span>
+                </button>
+            </div>
+            <div class="table-container">
+                <table id="spreadsheet-expense">
+                    <thead id="expense-header"></thead>
+                    <tbody id="expense-body"></tbody>
+                </table>
+            </div>
+        </section>
+
+        <section class="glass-card">
+            <div class="card-header">
+                <h2 class="card-title">
+                    <span class="card-title-icon">📅</span> RESUMO DE DESPESAS MENSAIS
+                </h2>
+                <button class="btn-help" onclick="showHelp('resumo_despesas')"><span class="help-icon">❓</span></button>
+                <button class="btn-minimize" onclick="toggleMinimize(this)">
+                    <span class="minimize-icon">−</span>
+                </button>
+            </div>
+            <div class="table-container">
+                <table id="spreadsheet-monthly-expenses">
+                    <thead>
+                        <tr>
+                            <th>Mês</th>
+                            <th>Total Despesas</th>
+                        </tr>
+                    </thead>
+                    <tbody id="monthly-expenses-body">
+                        <!-- Gerado via JS -->
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <section class="glass-card">
+            <div class="card-header">
+                <h2 class="card-title">
+                    <span class="card-title-icon">📊</span> RELATÓRIO DE MOVIMENTAÇÕES
+                </h2>
+                <button class="btn-help" onclick="showHelp('relatorio_mov')"><span class="help-icon">❓</span></button>
+                <button class="btn-minimize" onclick="toggleMinimize(this)">
+                    <span class="minimize-icon">−</span>
+                </button>
+            </div>
+            <div id="movement-report-container">
+                <!-- Gerado via JS -->
+            </div>
+        </section>
+
+        <section class="glass-card">
+            <div class="card-header">
+                <h2 class="card-title">
+                    <span class="card-title-icon">📈</span> GRÁFICOS E ANÁLISES
+                </h2>
+                <button class="btn-help" onclick="showHelp('graficos')"><span class="help-icon">❓</span></button>
+                <button class="btn-minimize" onclick="toggleMinimize(this)">
+                    <span class="minimize-icon">−</span>
+                </button>
+            </div>
+            <div class="charts-grid">
+                <div class="chart-container">
+                    <h3 class="chart-title"> Distribuição de Despesas</h3>
+                    <div class="chart-wrapper">
+                        <canvas id="expense-pie-chart"></canvas>
+                    </div>
+                </div>
+                <div class="chart-container" style="grid-column: 1 / -1;">
+                    <h3 class="chart-title">📊 Evolução de Despesas</h3>
+                    <div class="chart-wrapper">
+                        <canvas id="line-chart"></canvas>
+                    </div>
+                </div>
+                <div class="chart-container" style="grid-column: 1 / -1;">
+                    <h3 class="chart-title">📆 Despesas Mensais</h3>
+                    <div class="chart-wrapper">
+                        <canvas id="monthly-line-chart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <div class="modal-overlay" id="modal">
+        <div class="modal">
+            <h2 id="modal-title">➕ NOVA CATEGORIA</h2>
+            <form id="category-form" onsubmit="addCategory(event)">
+                <input type="hidden" id="cat-type">
+                
+                <div class="form-group">
+                    <label>Nome</label>
+                    <input type="text" id="cat-name" placeholder="Ex: Corte / Aluguel" required>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Valor Unitário (R$)</label>
+                        <input type="number" id="cat-value" placeholder="0.00" step="0.01" min="0">
+                    </div>
+                    <div class="form-group">
+                        <label>Modelo</label>
+                        <select id="cat-mode" required>
+                            <option value="unit">Fixo / Unitário</option>
+                            <option value="variable">Variável</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group" id="payment-group">
+                        <label>Pagamento</label>
+                        <select id="cat-payment" required>
+                            <option value="pix">📱 PIX</option>
+                            <option value="card">💳 Cartão</option>
+                            <option value="cash">💵 Dinheiro</option>
+                        </select>
+                    </div>
+                    <div class="form-group" id="due-date-group" style="display: none;">
+                        <label>Dia do Vencimento</label>
+                        <input type="number" id="cat-due-day" class="due-day-input" placeholder="1-31" min="1" max="31">
+                    </div>
+                </div>
+
+                <div id="installment-area" style="display: none;">
+                    <label class="toggle-label" style="margin-bottom: 8px; display:flex; align-items:center; gap:8px;">
+                        <input type="checkbox" id="cat-has-installments">
+                        Há parcelas?
+                    </label>
+                    <div class="installments-group" id="installment-fields" style="display: none;">
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label>Parcelas</label>
+                                <input type="number" id="cat-installments" value="1" min="1">
+                            </div>
+                            <div class="form-group">
+                                <label>Tipo de Juros</label>
+                                <select id="cat-interest-type">
+                                    <option value="none">Sem Juros</option>
+                                    <option value="monthly">Com Juros Mensal (%)</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="form-group" id="interest-rate-group" style="display: none;">
+                            <label>Taxa de Juros (% ao mês)</label>
+                            <input type="number" id="cat-interest-rate" step="0.01" placeholder="0.00">
+                        </div>
+                    </div>
+                    <div class="installments-group" style="margin-top: 12px; border-top: 1px dashed rgba(250,250,250,0.08); padding-top: 12px;">
+                        <label class="toggle-label" style="display:flex; align-items:center; gap:8px; margin-bottom:8px;">
+                            <input type="checkbox" id="cat-fixed-contract">
+                            Despesa fixa com tempo
+                        </label>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label>Tempo</label>
+                                <input type="number" id="cat-contract-duration" min="1" placeholder="Ex: 12">
+                            </div>
+                            <div class="form-group">
+                                <label>Unidade</label>
+                                <select id="cat-contract-unit">
+                                    <option value="">Selecione</option>
+                                    <option value="months">Meses</option>
+                                    <option value="days">Dias</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="modal-actions">
+                    <button type="button" class="btn btn-outline" onclick="closeModal()">Cancelar</button>
+                    <button type="submit" class="btn btn-pink">Salvar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div class="login-overlay" id="login-overlay">
+        <div class="login-card">
+            <h2>🔐 ENTRAR</h2>
+            <form id="login-form">
+                <div class="form-group">
+                    <label>Usuário</label>
+                    <input type="text" id="login-username" placeholder="Gabriel" required>
+                </div>
+                <div class="form-group">
+                    <label>Senha</label>
+                    <input type="password" id="login-password" placeholder="Senha" required>
+                </div>
+                <div class="login-error" id="login-error"></div>
+                <div class="modal-actions">
+                    <button type="submit" class="btn btn-pink">Entrar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+    <div class="help-overlay" id="help-overlay">
+        <div class="help-card">
+            <button class="help-close" onclick="closeHelp()">✕</button>
+            <h3 id="help-title"></h3>
+            <div class="help-content" id="help-content"></div>
+        </div>
+    </div>
+
+    <script src="script3.js"></script>
+</body>
+
+</html>
